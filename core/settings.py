@@ -176,3 +176,43 @@ REST_FRAMEWORK = {
         "anon": "10/hour",
     },
 }
+
+# ---------- Production settings ----------
+import dj_database_url
+
+# Debug is only on when your local .env says so
+DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
+
+# Website addresses allowed to reach the backend
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+CSRF_TRUSTED_ORIGINS = []
+
+for host in os.environ.get("ALLOWED_HOSTS", "").split(","):
+    host = host.strip()
+    if host:
+        ALLOWED_HOSTS.append(host)
+        CSRF_TRUSTED_ORIGINS.append(f"https://{host}")
+
+# The hosting service handles HTTPS and passes requests on to Django
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Which websites may send quote requests
+CORS_ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "").rstrip("/")
+if FRONTEND_URL:
+    CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
+
+# Use the online database when one is provided, otherwise keep SQLite
+if os.environ.get("DATABASE_URL"):
+    DATABASES = {"default": dj_database_url.config(conn_max_age=600)}
+
+# Styling files for the Django admin page
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+MIDDLEWARE.insert(
+    MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+)
